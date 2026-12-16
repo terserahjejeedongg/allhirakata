@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hiragana &amp; Katakana Chart</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Noto+Sans+JP:wght@700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --card-bg: #ffffff;
+      --ink: #111111;
+      --border-width: 2px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Montserrat', sans-serif;
+      background-color: var(--bg);
+      color: var(--ink);
+      padding: 24px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 32px;
+    }
+
+    /* Toolbar Navigasi */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 2px solid var(--ink);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+    }
+
+    .toolbar button {
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 7px 16px;
+      border-radius: 999px;
+      border: 1.5px solid var(--ink);
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .toolbar button.active,
+    .toolbar button:hover {
+      background: var(--ink);
+      color: #fff;
+    }
+
+    .toolbar .hint {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #444;
+      margin-left: 6px;
+    }
+
+    /* Kontainer Utama Chart */
+    .chart-wrapper {
+      width: 100%;
+      max-width: 1240px;
+      overflow-x: auto;
+      padding-top: 22px;
+    }
+
+    .chart-wrapper.hidden {
+      display: none;
+    }
+
+    .chart-box {
+      min-width: 1080px;
+      background: var(--card-bg);
+      border: var(--border-width) solid var(--ink);
+      border-radius: 18px;
+      position: relative;
+      padding: 26px 22px 20px;
+    }
+
+    /* Header Pill Utama */
+    .chart-header {
+      position: absolute;
+      top: -22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--ink);
+      color: #fff;
+      padding: 9px 30px;
+      border-radius: 999px;
+      white-space: nowrap;
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .chart-header h1 {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    .chart-header span {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      opacity: 0.92;
+    }
+
+    /* Bagian Atas (Basic + Dakuten/Han-Dakuten) */
+    .top-sections {
+      display: grid;
+      gap: 20px;
+      padding-bottom: 18px;
+      border-bottom: 1.5px solid var(--ink);
+    }
+
+    .top-sections.hiragana-top {
+      grid-template-columns: 10fr 5fr;
+    }
+
+    .top-sections.katakana-top {
+      grid-template-columns: 10fr 6fr;
+    }
+
+    .section-block {
+      position: relative;
+    }
+
+    .section-block.with-divider {
+      padding-right: 18px;
+      border-right: 1.5px solid var(--ink);
+    }
+
+    .section-title {
+      font-size: 0.85rem;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      margin-bottom: 14px;
+      text-transform: uppercase;
+    }
+
+    /* Grid Kartu Kana */
+    .kana-grid {
+      display: grid;
+      gap: 12px 8px;
+    }
+
+    .cols-10 { grid-template-columns: repeat(10, 1fr); }
+    .cols-5  { grid-template-columns: repeat(5, 1fr); }
+    .cols-6  { grid-template-columns: repeat(6, 1fr); }
+    .cols-12 { grid-template-columns: repeat(12, 1fr); }
+    .cols-1  { grid-template-columns: 1fr; }
+
+    /* Bagian Bawah (Combination) */
+    .bottom-section {
+      padding-top: 14px;
+    }
+
+    .katakana-combo-layout {
+      display: grid;
+      grid-template-columns: 1fr 12fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    /* Kartu Kana Individu */
+    .kana-card {
+      position: relative;
+      background: #fff;
+      border: 1.8px solid var(--ink);
+      border-radius: 9px;
+      height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+
+    .kana-card:hover {
+      background-color: #f0f4ff;
+      transform: translateY(-2px);
+    }
+
+    .kana-card:active {
+      transform: scale(0.96);
+    }
+
+    .kana-empty {
+      height: 62px;
+    }
+
+    /* Badge Romaji di Atas Kartu */
+    .romaji-badges {
+      position: absolute;
+      top: -9px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      white-space: nowrap;
+    }
+
+    .badge-pronounce {
+      background: var(--ink);
+      color: #fff;
+      font-size: 0.56rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+      letter-spacing: 0.3px;
+      line-height: 1.1;
+    }
+
+    .badge-type {
+      background: #fff;
+      color: var(--ink);
+      border: 1.4px solid var(--ink);
+      font-size: 0.54rem;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 999px;
+      letter-spacing: 0.2px;
+      line-height: 1.1;
+    }
+
+    /* Karakter Jepang */
+    .kana-char {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 900;
+      font-size: 1.9rem;
+      line-height: 1;
+      margin-top: 4px;
+      color: var(--ink);
+    }
+
+    .kana-char.combo-char {
+      font-size: 1.42rem;
+      letter-spacing: -1px;
+    }
+
+    /* Footer Legend */
+    .chart-footer {
+      min-width: 1080px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      padding: 0 6px;
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+
+    .legend-group {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-left: 16%;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .footer-link {
+      border: 1.6px solid var(--ink);
+      border-radius: 999px;
+      padding: 4px 14px;
+      text-decoration: none;
+      color: var(--ink);
+      background: #fff;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .footer-link:hover {
+      background: var(--ink);
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="toolbar">
+    <button class="active" onclick="filterCharts('all', this)">Tampilkan Semua</button>
+    <button onclick="filterCharts('hiragana', this)">Hiragana</button>
+    <button onclick="filterCharts('katakana', this)">Katakana</button>
+    <span class="hint">Klik kartu huruf untuk mendengar pelafalan</span>
+  </div>
+
+  <!-- HIRAGANA CHART -->
+  <div id="hiragana-wrapper" class="chart-wrapper">
+    <div class="chart-box">
+      <div class="chart-header">
+        <h1>Hiragana Chart</h1>
+        <span>by チャクシド</span>
+      </div>
+
+      <div class="top-sections hiragana-top">
+        <div class="section-block with-divider">
+          <div class="section-title">BASIC HIRAGANA</div>
+          <div id="hira-basic" class="kana-grid cols-10"></div>
+        </div>
+        <div class="section-block">
+          <div class="section-title">DAKUTEN / HAN-DAKUTEN</div>
+          <div id="hira-dakuten" class="kana-grid cols-5"></div>
+        </div>
+      </div>
+
+      <div class="bottom-section">
+        <div class="section-title">COMBINATION</div>
+        <div id="hira-combo" class="kana-grid cols-12"></div>
+      </div>
+    </div>
+
+    <div class="chart-footer">
+      <div class="legend-group">
+        <div class="legend-item">
+          <span class="badge-pronounce">ZU</span>
+          <span>SHOWS HOW TO PRONOUNCE THE KANA</span>
+        </div>
+        <div class="legend-item">
+          <span class="badge-type">DU</span>
+          <span>SHOWS HOW TO TYPE THE KANA IN ROMAJI</span>
+        </div>
+      </div>
+      <a class="footer-link" href="https://www.tofugu.com/japanese/learn-hiragana/" target="_blank" rel="noopener">
+       #rodokminggirboloo
+      </a>
+    </div>
+  </div>
+
+  <!-- KATAKANA CHART -->
+  <div id="katakana-wrapper" class="chart-wrapper">
+    <div class="chart-box">
+      <div class="chart-header">
+        <h1>Katakana Chart</h1>
+        <span>by チャクシド</span>
+      </div>
+
+      <div class="top-sections katakana-top">
+        <div class="section-block with-divider">
+          <div class="section-title">BASIC KATAKANA</div>
+          <div id="kata-basic" class="kana-grid cols-10"></div>
+        </div>
+        <div class="section-block">
+          <div class="section-title">DAKUTEN / HAN-DAKUTEN</div>
+          <div id="kata-dakuten" class="kana-grid cols-6"></div>
+        </div>
+      </div>
+
+      <div class="bottom-section">
+        <div class="section-title">COMBINATION</div>
+        <div class="katakana-combo-layout">
+          <div id="kata-combo-left" class="kana-grid cols-1"></div>
+          <div id="kata-combo-main" class="kana-grid cols-12"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-footer">
+      <div class="legend-group">
+        <div class="legend-item">
+          <span class="badge-pronounce">ZU</span>
+          <span>SHOWS HOW TO PRONOUNCE THE KANA</span>
+        </div>
+        <div class="legend-item">
+          <span class="badge-type">DU</span>
+          <span>SHOWS HOW TO TYPE THE KANA IN ROMAJI</span>
+        </div>
+      </div>
+      <a class="footer-link" href="https://www.tofugu.com/japanese/learn-katakana/" target="_blank" rel="noopener">
+        #rodokminggirboloo
+      </a>
+    </div>
+  </div>
+
+  <script>
+    const hiraganaData = {
+      basic: [
+        ['あ','A'], ['か','KA'], ['さ','SA'], ['た','TA'], ['な','NA'], ['は','HA'], ['ま','MA'], ['や','YA'], ['ら','RA'], ['わ','WA'],
+        ['い','I'], ['き','KI'], ['し','SHI'], ['ち','CHI'], ['に','NI'], ['ひ','HI'], ['み','MI'], null, ['り','RI'], null,
+        ['う','U'], ['く','KU'], ['す','SU'], ['つ','TSU'], ['ぬ','NU'], ['ふ','HU / FU'], ['む','MU'], ['ゆ','YU'], ['る','RU'], ['を','O','WO'],
+        ['え','E'], ['け','KE'], ['せ','SE'], ['て','TE'], ['ね','NE'], ['へ','HE'], ['め','ME'], null, ['れ','RE'], null,
+        ['お','O'], ['こ','KO'], ['そ','SO'], ['と','TO'], ['の','NO'], ['ほ','HO'], ['も','MO'], ['よ','YO'], ['ろ','RO'], ['ん','N']
+      ],
+      dakuten: [
+        ['が','GA'], ['ざ','ZA'], ['だ','DA'], ['ば','BA'], ['ぱ','PA'],
+        ['ぎ','GI'], ['じ','JI'], ['ぢ','JI','DI'], ['び','BI'], ['ぴ','PI'],
+        ['ぐ','GU'], ['ず','ZU'], ['づ','ZU','DU'], ['ぶ','BU'], ['ぷ','PU'],
+        ['げ','GE'], ['ぜ','ZE'], ['で','DE'], ['べ','BE'], ['ぺ','PE'],
+        ['ご','GO'], ['ぞ','ZO'], ['ど','DO'], ['ぼ','BO'], ['ぽ','PO']
+      ],
+      combo: [
+        ['きゃ','KYA'], ['しゃ','SHA'], ['ちゃ','CHA'], ['にゃ','NYA'], ['ひゃ','HYA'], ['みゃ','MYA'], ['りゃ','RYA'], ['ぎゃ','GYA'], ['じゃ','JYA'], ['ぢゃ','JYA','DYA'], ['びゃ','BYA'], ['ぴゃ','PYA'],
+        ['きゅ','KYU'], ['しゅ','SHU'], ['ちゅ','CHU'], ['にゅ','NYU'], ['ひゅ','HYU'], ['みゅ','MYU'], ['りゅ','RYU'], ['ぎゅ','GYU'], ['じゅ','JYU'], ['ぢゅ','JYU','DYU'], ['びゅ','BYU'], ['ぴゅ','PYU'],
+        ['きょ','KYO'], ['しょ','SHO'], ['ちょ','CHO'], ['にょ','NYO'], ['ひょ','HYO'], ['みょ','MYO'], ['りょ','RYO'], ['ぎょ','GYO'], ['じょ','JYO'], ['ぢょ','JYO','DYO'], ['びょ','BYO'], ['ぴょ','PYO']
+      ]
+    };
+
+    const katakanaData = {
+      basic: [
+        ['ア','A'], ['カ','KA'], ['サ','SA'], ['タ','TA'], ['ナ','NA'], ['ハ','HA'], ['マ','MA'], ['ヤ','YA'], ['ラ','RA'], ['ワ','WA'],
+        ['イ','I'], ['キ','KI'], ['シ','SHI'], ['チ','CHI'], ['ニ','NI'], ['ヒ','HI'], ['ミ','MI'], null, ['リ','RI'], null,
+        ['ウ','U'], ['ク','KU'], ['ス','SU'], ['ツ','TSU'], ['ヌ','NU'], ['フ','HU / FU'], ['ム','MU'], ['ユ','YU'], ['ル','RU'], ['ヲ','O','WO'],
+        ['エ','E'], ['ケ','KE'], ['セ','SE'], ['テ','TE'], ['ネ','NE'], ['ヘ','HE'], ['メ','ME'], null, ['レ','RE'], null,
+        ['オ','O'], ['コ','KO'], ['ソ','SO'], ['ト','TO'], ['ノ','NO'], ['ホ','HO'], ['モ','MO'], ['ヨ','YO'], ['ロ','RO'], ['ン','N']
+      ],
+      dakuten: [
+        ['ガ','GA'], ['ザ','ZA'], ['ダ','DA'], ['バ','BA'], ['パ','PA'], ['ヴァ','BWA','VA'],
+        ['ギ','GI'], ['ジ','JI'], ['ヂ','JI','DI'], ['ビ','BI'], ['ピ','PI'], ['ヴィ','BWI','VI'],
+        ['グ','GU'], ['ズ','ZU'], ['ヅ','ZU','DU'], ['ブ','BU'], ['プ','PU'], ['ヴ','BU','VU'],
+        ['ゲ','GE'], ['ゼ','ZE'], ['デ','DE'], ['ベ','BE'], ['ペ','PE'], ['ヴェ','BWE','VE'],
+        ['ゴ','GO'], ['ゾ','ZO'], ['ド','DO'], ['ボ','BO'], ['ポ','PO'], ['ヴォ','BWO','VO']
+      ],
+      comboLeft: [
+        ['ファ','FA'],
+        ['フィ','FI'],
+        ['フェ','FE'],
+        ['フォ','FO']
+      ],
+      comboMain: [
+        ['キャ','KYA'], ['シャ','SHA'], ['チャ','CHA'], ['ニャ','NYA'], ['ヒャ','HYA'], ['ミャ','MYA'], ['リャ','RYA'], ['ギャ','GYA'], ['ジャ','JYA'], ['ヂャ','JYA','DYA'], ['ビャ','BYA'], ['ピャ','PYA'],
+        ['キュ','KYU'], ['シュ','SHU'], ['チュ','CHU'], ['ニュ','NYU'], ['ヒュ','HYU'], ['ミュ','MYU'], ['リュ','RYU'], ['ギュ','GYU'], ['ジュ','JYU'], ['ヂュ','JYU','DYU'], ['ビュ','BYU'], ['ピュ','PYU'],
+        ['キョ','KYO'], ['ショ','SHO'], ['チョ','CHO'], ['ニョ','NYO'], ['ヒョ','HYO'], ['ミョ','MYO'], ['リョ','RYO'], ['ギョ','GYO'], ['ジョ','JYO'], ['ヂョ','JYO','DYO'], ['ビョ','BYO'], ['ピョ','PYO'],
+        ['ウィ','WI'], ['ウォ','WO','UXO'], ['ツァ','TZA','TSA'], ['ツェ','TZE','TSE'], ['ティ','TI','THI'], ['トゥ','TWU'], ['シェ','SHE'], ['チェ','CHE'], null, null, null, null,
+        ['ウェ','WE'], null, ['ツィ','TZI','TSI'], ['ツォ','TZO','TSO'], ['ディ','DI','DHI'], ['ドゥ','DWU'], ['ジェ','JE'], null, null, null, null, null
+      ]
+    };
+
+    function speakKana(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'ja-JP';
+      utterance.rate = 0.9;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function renderGrid(containerId, items, isCombo = false) {
+      const container = document.getElementById(containerId);
+      items.forEach(item => {
+        if (!item) {
+          const empty = document.createElement('div');
+          empty.className = 'kana-empty';
+          container.appendChild(empty);
+          return;
+        }
+
+        const [kana, pronounce, typeRomaji] = item;
+        const card = document.createElement('div');
+        card.className = 'kana-card';
+        card.title = `Klik untuk mendengar: ${kana} (${pronounce})`;
+        card.onclick = () => speakKana(kana);
+
+        const badges = document.createElement('div');
+        badges.className = 'romaji-badges';
+
+        const pBadge = document.createElement('span');
+        pBadge.className = 'badge-pronounce';
+        pBadge.textContent = pronounce;
+        badges.appendChild(pBadge);
+
+        if (typeRomaji) {
+          const tBadge = document.createElement('span');
+          tBadge.className = 'badge-type';
+          tBadge.textContent = typeRomaji;
+          badges.appendChild(tBadge);
+        }
+
+        const charEl = document.createElement('div');
+        charEl.className = isCombo || kana.length > 1 ? 'kana-char combo-char' : 'kana-char';
+        charEl.textContent = kana;
+
+        card.appendChild(badges);
+        card.appendChild(charEl);
+        container.appendChild(card);
+      });
+    }
+
+    function filterCharts(mode, btn) {
+      document.querySelectorAll('.toolbar button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      const hira = document.getElementById('hiragana-wrapper');
+      const kata = document.getElementById('katakana-wrapper');
+
+      if (mode === 'all') {
+        hira.classList.remove('hidden');
+        kata.classList.remove('hidden');
+      } else if (mode === 'hiragana') {
+        hira.classList.remove('hidden');
+        kata.classList.add('hidden');
+      } else {
+        hira.classList.add('hidden');
+        kata.classList.remove('hidden');
+      }
+    }
+
+    renderGrid('hira-basic', hiraganaData.basic);
+    renderGrid('hira-dakuten', hiraganaData.dakuten);
+    renderGrid('hira-combo', hiraganaData.combo, true);
+
+    renderGrid('kata-basic', katakanaData.basic);
+    renderGrid('kata-dakuten', katakanaData.dakuten);
+    renderGrid('kata-combo-left', katakanaData.comboLeft, true);
+    renderGrid('kata-combo-main', katakanaData.comboMain, true);
+  </script>
+</body>
+</html>
